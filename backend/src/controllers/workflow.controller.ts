@@ -19,13 +19,12 @@ export async function runWorkflowController(req: Request, res: Response) {
 
         const executionOrder = topologicalSort(canonicalNodes, canonicalEdges);
 
-        console.log("Canonical Edges:", canonicalEdges);
-        console.log("Execution Order:", executionOrder);
-
         const executionResults = await executeWorkflow(canonicalNodes, canonicalEdges, executionOrder);
 
-        return res.json({ success: true, ...executionResults });
-
+        return res.json({
+            success: true, executionOrder: executionResults.executionOrder,
+            results: executionResults.results
+        });
     } catch (error: any) {
         return res.status(400).json({ success: false, error: error.message || "Failed to execute workflow" });
     }

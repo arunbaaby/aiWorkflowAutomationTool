@@ -28,3 +28,7 @@ pnpm-debug.log*
 *.swo
 .DS_Store
 Thumbs.db
+
+# Documentation & summary scripts
+AI_Workflow_Automation_Tool_Summary.*
+update_summary.py

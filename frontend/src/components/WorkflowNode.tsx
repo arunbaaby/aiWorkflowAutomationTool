@@ -10,11 +10,54 @@ interface WorkflowNodeData {
   fieldType?: string;
   systemPrompt?: string;
   userPrompt?: string;
+  executionResult?: {
+    status: 'SUCCESS' | 'FAILED' | 'PENDING';
+    output?: any;
+    error?: string;
+    durationMs?: number;
+  };
+}
+
+function ExecutionBadge({ result }: { result?: WorkflowNodeData['executionResult'] }) {
+  if (!result) return null;
+
+  if (result.status === 'SUCCESS') {
+    return (
+      <div className="flex items-center gap-1.5 mt-2.5 pt-2 border-t border-slate-100 text-[11px] text-emerald-600 font-medium select-none">
+        <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+        <span>Success</span>
+        {result.durationMs !== undefined && (
+          <span className="text-slate-400 font-mono text-[10px] ml-auto">{result.durationMs}ms</span>
+        )}
+      </div>
+    );
+  }
+
+  if (result.status === 'FAILED') {
+    return (
+      <div className="flex items-center gap-1.5 mt-2.5 pt-2 border-t border-slate-100 text-[11px] text-red-600 font-medium select-none">
+        <span className="w-2 h-2 rounded-full bg-red-500"></span>
+        <span>Failed</span>
+        {result.error && (
+          <span className="text-slate-400 text-[10px] truncate max-w-[120px] ml-auto" title={result.error}>
+            {result.error}
+          </span>
+        )}
+      </div>
+    );
+  }
+
+  return null;
 }
 
 export function WorkflowNode({ id, data }: { id: string; data: WorkflowNodeData }) {
   const nodeType = (data.nodeType || data.label || '').toLowerCase();
-  const { updateNodeData } = useReactFlow();
+  const { updateNodeData, deleteElements } = useReactFlow();
+
+  const onDelete = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    deleteElements({ nodes: [{ id }] });
+  };
 
   // 1. Nodq Input Node Style
   if (nodeType.includes('input')) {
@@ -23,7 +66,16 @@ export function WorkflowNode({ id, data }: { id: string; data: WorkflowNodeData 
         {/* Header */}
         <div className="flex items-center justify-between mb-3">
           <span className="font-bold text-slate-800 text-sm tracking-tight">{data.label || 'Nodq Input'}</span>
-          <button className="text-slate-400 hover:text-slate-600 text-xs">⚙</button>
+          <div className="flex items-center gap-1">
+            <button className="text-slate-400 hover:text-slate-600 text-xs">⚙</button>
+            <button
+              onClick={onDelete}
+              className="text-slate-400 hover:text-red-500 hover:bg-red-50 rounded w-5 h-5 flex items-center justify-center transition-colors text-xs nodrag"
+              title="Delete node"
+            >
+              ✕
+            </button>
+          </div>
         </div>
 
         {/* Field Name */}
@@ -50,6 +102,8 @@ export function WorkflowNode({ id, data }: { id: string; data: WorkflowNodeData 
           </button>
         </div>
 
+        <ExecutionBadge result={data.executionResult} />
+
         {/* Wire Handle on Right */}
         <div className="absolute -right-1.5 top-1/2 -translate-y-1/2 flex items-center">
           <Handle
@@ -73,20 +127,21 @@ export function WorkflowNode({ id, data }: { id: string; data: WorkflowNodeData 
         {/* Header */}
         <div className="flex items-center justify-between mb-2">
           <span className="font-bold text-slate-800 text-sm tracking-tight">{data.label || 'Gemini'}</span>
-          <button className="text-slate-400 hover:text-slate-600 text-xs">⚙</button>
+          <div className="flex items-center gap-1">
+            <button className="text-slate-400 hover:text-slate-600 text-xs">⚙</button>
+            <button
+              onClick={onDelete}
+              className="text-slate-400 hover:text-red-500 hover:bg-red-50 rounded w-5 h-5 flex items-center justify-center transition-colors text-xs nodrag"
+              title="Delete node"
+            >
+              ✕
+            </button>
+          </div>
         </div>
 
         {/* Center Logo */}
         <div className="flex justify-center my-2">
           <GoogleGIcon className="w-10 h-10" />
-        </div>
-
-        {/* System */}
-        <div className="flex flex-col gap-1 mb-2.5">
-          <span className="text-[11px] font-medium text-slate-500">System:</span>
-          <div className="bg-slate-100/90 rounded-lg px-3 py-1.5 flex items-center">
-            <span className="text-sm">✨</span>
-          </div>
         </div>
 
         {/* Prompt */}
@@ -105,26 +160,27 @@ export function WorkflowNode({ id, data }: { id: string; data: WorkflowNodeData 
           />
         </div>
 
-        {/* Top-left input handle (user prompt) */}
-        <div className="absolute -left-1.5 top-[38%] flex items-center">
-          <span className="absolute right-3.5 text-[10px] font-medium text-slate-400 whitespace-nowrap pointer-events-none">
-            user prompt
-          </span>
-          <Handle
-            id="user-prompt"
-            type="target"
-            position={Position.Left}
-            className="!w-2.5 !h-2.5 !bg-[#2563eb] !border-2 !border-white !rounded-full"
-          />
-        </div>
+        {/* AI Generated Output Box */}
+        {data.executionResult?.output?.text && (
+          <div className="mt-2.5 p-2.5 bg-blue-50/70 border border-blue-100 rounded-xl text-slate-700 max-w-[280px]">
+            <span className="text-[10px] font-bold text-blue-600 uppercase tracking-wider block mb-1">
+              AI Response
+            </span>
+            <p className="text-[11px] line-clamp-4 leading-relaxed font-sans text-slate-800">
+              {data.executionResult.output.text}
+            </p>
+          </div>
+        )}
 
-        {/* Bottom-left input handle (prompt) */}
-        <div className="absolute -left-1.5 top-[76%] flex items-center">
+        <ExecutionBadge result={data.executionResult} />
+
+        {/* Left input handle */}
+        <div className="absolute -left-1.5 top-1/2 -translate-y-1/2 flex items-center">
           <span className="absolute right-3.5 text-[10px] font-medium text-slate-400 whitespace-nowrap pointer-events-none">
-            prompt
+            context
           </span>
           <Handle
-            id="prompt"
+            id="input"
             type="target"
             position={Position.Left}
             className="!w-2.5 !h-2.5 !bg-[#2563eb] !border-2 !border-white !rounded-full"
@@ -148,14 +204,22 @@ export function WorkflowNode({ id, data }: { id: string; data: WorkflowNodeData 
   }
 
   // 3. Output / Gmail Node Style
-  if (nodeType.includes('output') || nodeType.includes('gmail') || nodeType.includes('email')) {
+  if ( nodeType.includes('gmail') || nodeType.includes('email')) {
     return (
-      <div className="bg-white rounded-2xl shadow-[0_4px_20px_rgba(0,0,0,0.06)] border border-slate-200/90 p-4 min-w-[110px] flex flex-col items-center justify-center relative hover:shadow-xl transition-shadow select-none">
-        <span className="font-bold text-slate-800 text-sm mb-1 tracking-tight">Output</span>
+      <div className="bg-white rounded-2xl shadow-[0_4px_20px_rgba(0,0,0,0.06)] border border-slate-200/90 p-4 min-w-[120px] flex flex-col items-center justify-center relative hover:shadow-xl transition-shadow select-none">
+        <button
+          onClick={onDelete}
+          className="absolute top-2 right-2 text-slate-800 hover:text-red-500 hover:bg-red-50 rounded w-3 h-3 flex items-center justify-center transition-colors text-xs nodrag cursor-pointer"
+          title="Delete node"
+        >
+          ✕
+        </button>
         <div className="my-1.5">
           <GmailIcon className="w-8 h-8" />
         </div>
         <span className="text-xs font-semibold text-slate-700">Gmail</span>
+
+        <ExecutionBadge result={data.executionResult} />
 
         {/* Left Target Handle */}
         <div className="absolute -left-1.5 top-1/2 -translate-y-1/2 flex items-center">
@@ -168,6 +232,19 @@ export function WorkflowNode({ id, data }: { id: string; data: WorkflowNodeData 
             position={Position.Left}
             className="!w-2.5 !h-2.5 !bg-[#2563eb] !border-2 !border-white !rounded-full"
           />
+        </div>
+
+        {/* Right Source Handle */}
+        <div className="absolute -right-1.5 top-1/2 -translate-y-1/2 flex items-center">
+          <Handle
+            id="output"
+            type="source"
+            position={Position.Right}
+            className="!w-2.5 !h-2.5 !bg-[#2563eb] !border-2 !border-white !rounded-full"
+          />
+          <span className="absolute left-3.5 text-[10px] font-medium text-slate-400 whitespace-nowrap pointer-events-none">
+            sent
+          </span>
         </div>
       </div>
     );
@@ -185,13 +262,24 @@ export function WorkflowNode({ id, data }: { id: string; data: WorkflowNodeData 
 
       <div className="flex items-center justify-between mb-2">
         <span className="text-xs font-bold text-slate-800 tracking-tight">{data.label}</span>
-        <button className="text-slate-400 hover:text-slate-600 text-xs">⚙</button>
+        <div className="flex items-center gap-1">
+          <button className="text-slate-400 hover:text-slate-600 text-xs">⚙</button>
+          <button
+            onClick={onDelete}
+            className="text-slate-400 hover:text-red-500 hover:bg-red-50 rounded w-5 h-5 flex items-center justify-center transition-colors text-xs nodrag cursor-pointer"
+            title="Delete node"
+          >
+            ✕
+          </button>
+        </div>
       </div>
 
       <div className="flex items-center gap-2.5 my-1">
         {data.icon && <span className="text-2xl">{data.icon}</span>}
         <span className="text-[11px] text-slate-500 font-medium">Ready</span>
       </div>
+
+      <ExecutionBadge result={data.executionResult} />
 
       {/* Source handle on right */}
       <Handle

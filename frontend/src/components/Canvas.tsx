@@ -22,80 +22,12 @@ const nodeTypes = {
 };
 
 // Initial nodes preloaded to match the screenshot layout
-const initialNodes: Node[] = [
-  {
-    id: '1',
-    type: 'workflowNode',
-    position: { x: 120, y: 160 },
-    data: {
-      label: 'Nodq Input',
-      nodeType: 'input',
-      icon: '📥',
-      fieldType: 'Text',
-      params: { fieldName: '' },
-    },
-  },
-  {
-    id: '2',
-    type: 'workflowNode',
-    position: { x: 440, y: 180 },
-    data: {
-      label: 'Gemini',
-      nodeType: 'gemini',
-      icon: '✨',
-      params: { systemPrompt: '', userPrompt: '' },
-    },
-  },
-  {
-    id: '3',
-    type: 'workflowNode',
-    position: { x: 800, y: 170 },
-    data: {
-      label: 'Output',
-      nodeType: 'output',
-      icon: '📧',
-      params: {},
-    },
-  },
-];
+const initialNodes: Node[] = [];
 
 // Initial edges matching the screenshot connections and labels
-const initialEdges: Edge[] = [
-  {
-    id: 'e1-2',
-    source: '1',
-    target: '2',
-    sourceHandle: 'output',
-    targetHandle: 'user-prompt',
-    label: '',
-    animated: true,
-    style: { stroke: '#60a5fa', strokeWidth: 2 },
-    markerEnd: {
-      type: MarkerType.ArrowClosed,
-      color: '#60a5fa',
-      width: 14,
-      height: 14,
-    },
-  },
-  {
-    id: 'e2-3',
-    source: '2',
-    target: '3',
-    sourceHandle: 'llm-response',
-    targetHandle: 'input',
-    label: '',
-    animated: true,
-    style: { stroke: '#60a5fa', strokeWidth: 2 },
-    markerEnd: {
-      type: MarkerType.ArrowClosed,
-      color: '#60a5fa',
-      width: 14,
-      height: 14,
-    },
-  },
-];
+const initialEdges: Edge[] = [];
 
-let idCounter = 4;
+let idCounter = 1;
 const getId = () => `node_${idCounter++}`;
 
 export function Canvas() {
@@ -239,6 +171,14 @@ export function Canvas() {
 
   const handleRunWorkflow = async () => {
     setIsRunning(true);
+    // Clear previous execution results on nodes
+    setNodes((nds) =>
+      nds.map((n) => ({
+        ...n,
+        data: { ...n.data, executionResult: undefined },
+      }))
+    );
+
     try {
       const response = await fetch(`${API_BASE_URL}/api/workflows/run`, {
         method: "POST",
@@ -259,6 +199,31 @@ export function Canvas() {
       }
 
       console.log("Workflow execution response:", data);
+
+      // Attach execution results to nodes
+      if (data.results) {
+        setNodes((currentNodes) =>
+          currentNodes.map((node) => ({
+            ...node,
+            data: {
+              ...node.data,
+              executionResult: data.results[node.id],
+            },
+          }))
+        );
+
+        setSelectedNode((prev) =>
+          prev && data.results[prev.id]
+            ? {
+                ...prev,
+                data: {
+                  ...prev.data,
+                  executionResult: data.results[prev.id],
+                },
+              }
+            : prev
+        );
+      }
     } catch (error) {
       console.error("Network or server error while running workflow:", error);
     } finally {

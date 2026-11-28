@@ -22,3 +22,7 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Documentation & summary scripts
+AI_Workflow_Automation_Tool_Summary.*
+update_summary.py
