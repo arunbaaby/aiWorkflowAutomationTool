@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React from 'react';
+import { useCatalog } from '../hooks/useCatalog';
 import {
   NodqLogo,
   GmailIcon,
@@ -16,53 +17,21 @@ import {
   GoogleGIcon
 } from './Icons';
 
-const tabs = ['General', 'LLMs', 'Knowledge Base', 'Integrations', 'Multi-Modal'];
-
-interface TabItem {
-  name: string;
-  type: string;
-  iconComponent?: React.ReactNode;
-  iconText?: string;
-  isFaded?: boolean;
-  badge?: string;
-}
-
-const tabItems: Record<string, TabItem[]> = {
-  'Integrations': [
-    { name: 'Gmail', type: 'gmail', iconComponent: <GmailIcon className="w-7 h-7" /> },
-    { name: 'Discord', type: 'discord', iconComponent: <DiscordIcon className="w-7 h-7" /> },
-    { name: 'GDocs', type: 'gdocs', iconComponent: <GDocsIcon className="w-7 h-7" /> },
-    { name: 'Google Meet', type: 'google-meet', iconComponent: <MeetIcon className="w-7 h-7" /> },
-    { name: 'Notion', type: 'notion', iconComponent: <NotionIcon className="w-7 h-7" /> },
-    { name: 'Airtable', type: 'airtable', iconComponent: <AirtableIcon className="w-7 h-7" /> },
-    { name: 'GSheets', type: 'gsheets', iconComponent: <GSheetsIcon className="w-7 h-7" /> },
-    { name: 'GForms', type: 'gforms', iconComponent: <GFormsIcon className="w-7 h-7" /> },
-    { name: 'API', type: 'api', iconComponent: <ApiCloudIcon className="w-7 h-7" /> },
-    { name: 'Coming Soon', type: 'slack', iconComponent: <SlackIcon className="w-7 h-7 opacity-75" /> },
-    { name: 'Coming Soon', type: 'hub', iconText: '🔮' },
-    { name: 'Coming Soon', type: 'aws', iconComponent: <AwsIcon className="w-7 h-7" />, badge: 'aws' },
-    { name: 'Coming Soon', type: 'drive', iconComponent: <DriveIcon className="w-7 h-7 opacity-80" /> },
-    { name: 'Coming Soon', type: 'network', iconText: '🕸️' },
-  ],
-  'General': [
-    { name: 'Nodq Input', type: 'input', iconText: '📥' },
-    { name: 'Output', type: 'output', iconText: '📤' },
-    { name: 'Text', type: 'text', iconText: '📝' },
-    { name: 'File', type: 'file', iconText: '📄' },
-  ],
-  'LLMs': [
-    { name: 'Gemini', type: 'gemini', iconComponent: <GoogleGIcon className="w-7 h-7" /> },
-    { name: 'ChatGPT', type: 'chatgpt', iconText: '🤖' },
-    { name: 'Claude', type: 'claude', iconText: '🧠' },
-  ],
-  'Knowledge Base': [
-    { name: 'Vector DB', type: 'vector db', iconText: '🗄️' },
-    { name: 'Embeddings', type: 'embeddings', iconText: '🔢' },
-  ],
-  'Multi-Modal': [
-    { name: 'Vision', type: 'vision', iconText: '👁️' },
-    { name: 'Audio', type: 'audio', iconText: '🎧' },
-  ]
+// Helper map to render high-res SVG icons when available, falling back to node.icon emoji
+const iconComponentMap: Record<string, React.ReactNode> = {
+  gemini: <GoogleGIcon className="w-7 h-7" />,
+  gmail: <GmailIcon className="w-7 h-7" />,
+  discord: <DiscordIcon className="w-7 h-7" />,
+  gdocs: <GDocsIcon className="w-7 h-7" />,
+  'google-meet': <MeetIcon className="w-7 h-7" />,
+  notion: <NotionIcon className="w-7 h-7" />,
+  airtable: <AirtableIcon className="w-7 h-7" />,
+  gsheets: <GSheetsIcon className="w-7 h-7" />,
+  gforms: <GFormsIcon className="w-7 h-7" />,
+  api: <ApiCloudIcon className="w-7 h-7" />,
+  slack: <SlackIcon className="w-7 h-7 opacity-75" />,
+  aws: <AwsIcon className="w-7 h-7" />,
+  drive: <DriveIcon className="w-7 h-7 opacity-80" />,
 };
 
 const onDragStart = (event: React.DragEvent, nodeType: string, label: string, iconText?: string) => {
@@ -73,8 +42,7 @@ const onDragStart = (event: React.DragEvent, nodeType: string, label: string, ic
 };
 
 export function Header() {
-  const [activeTab, setActiveTab] = useState('Integrations');
-  const currentItems = tabItems[activeTab] || [];
+  const { categories, activeCategory, setActiveCategory, nodes, loading, error } = useCatalog();
 
   return (
     <header className="w-full bg-[#f8fafc]/90 backdrop-blur-md text-slate-800 flex flex-col px-6 pt-3 pb-2 gap-2.5 border-b border-slate-200/80 shadow-[0_1px_3px_rgba(0,0,0,0.03)] z-10">
@@ -126,59 +94,80 @@ export function Header() {
         </div>
       </div>
 
-      {/* Second Row: Category Tabs */}
-      < div className="flex gap-2 items-center">
-        {tabs.map((tab) => {
-          const isActive = tab === activeTab;
+      {/* Second Row: Category Tabs loaded dynamically from PostgreSQL */}
+      <div className="flex gap-2 items-center">
+        {categories.map((category) => {
+          const isActive = category.slug === activeCategory;
           return (
             <button
-              key={tab}
-              onClick={() => setActiveTab(tab)}
-              className={`px-3.5 py-1 rounded-full text-xs font-medium transition-all ${isActive
-                ? 'bg-[#2563eb] text-white shadow-sm'
-                : 'bg-white text-slate-700 border border-slate-200/80 hover:bg-slate-50'
-                }`}
+              key={category.slug}
+              onClick={() => setActiveCategory(category.slug)}
+              className={`px-3.5 py-1 rounded-full text-xs font-medium transition-all ${
+                isActive
+                  ? 'bg-[#2563eb] text-white shadow-sm'
+                  : 'bg-white text-slate-700 border border-slate-200/80 hover:bg-slate-50'
+              }`}
             >
-              {tab}
+              {category.name}
             </button>
           );
         })}
       </div>
 
-      {/* Third Row: Draggable Item Cards Row */}
+      {/* Third Row: Draggable Node Cards loaded dynamically */}
       <div className="flex gap-3 overflow-x-auto pb-1 hide-scrollbars items-center min-h-[5.2rem]">
-        {currentItems.map((item, index) => (
-          <div
-            key={`${activeTab}-${index}`}
-            draggable={!item.isFaded}
-            onDragStart={(event) =>
-              onDragStart(
-                event,
-                item.type,
-                item.name === 'Coming Soon' ? item.type : item.name,
-                item.iconText || '⚙️'
-              )
-            }
-            className={`flex flex-col items-center justify-center w-[74px] h-[72px] rounded-2xl bg-white border border-slate-200/70 shadow-[0_2px_6px_rgba(0,0,0,0.03)] shrink-0 transition-all select-none ${item.isFaded
-              ? 'opacity-50 grayscale cursor-not-allowed'
-              : 'cursor-grab active:cursor-grabbing hover:-translate-y-0.5 hover:shadow-md hover:border-blue-200'
-              }`}
-          >
-            {item.badge && (
-              <span className="text-[9px] font-bold text-slate-400 -mb-1">{item.badge}</span>
-            )}
-            <div className="flex items-center justify-center h-8 my-0.5">
-              {item.iconComponent ? (
-                item.iconComponent
-              ) : (
-                <span className="text-2xl">{item.iconText}</span>
-              )}
-            </div>
-            <span className="text-[10px] font-semibold text-slate-700 whitespace-nowrap tracking-tight">
-              {item.name}
-            </span>
-          </div>
-        ))}
+        {loading && nodes.length === 0 ? (
+          <div className="text-xs text-slate-400 py-4 px-2">Loading catalog...</div>
+        ) : error ? (
+          <div className="text-xs text-red-500 py-4 px-2">Failed to load: {error}</div>
+        ) : nodes.length === 0 ? (
+          <div className="text-xs text-slate-400 py-4 px-2 italic">No nodes available in this category.</div>
+        ) : (
+          nodes.map((node) => {
+            const isAvailable = node.availability === 'active';
+            const iconComponent = iconComponentMap[node.type];
+
+            return (
+              <div
+                key={node.type}
+                draggable={isAvailable}
+                onDragStart={(event) =>
+                  onDragStart(
+                    event,
+                    node.type,
+                    node.name,
+                    node.icon || '⚙️'
+                  )
+                }
+                title={node.description || node.name}
+                className={`flex flex-col items-center justify-center w-[74px] h-[72px] rounded-2xl bg-white border border-slate-200/70 shadow-[0_2px_6px_rgba(0,0,0,0.03)] shrink-0 transition-all select-none relative ${
+                  !isAvailable
+                    ? 'opacity-50 grayscale cursor-not-allowed'
+                    : 'cursor-grab active:cursor-grabbing hover:-translate-y-0.5 hover:shadow-md hover:border-blue-200'
+                }`}
+              >
+                {!isAvailable && (
+                  <span className="absolute top-1 right-1 text-[8px] font-bold text-amber-600 bg-amber-50 px-1 rounded border border-amber-200">
+                    Soon
+                  </span>
+                )}
+                {node.badge && isAvailable && (
+                  <span className="text-[9px] font-bold text-slate-400 -mb-1">{node.badge}</span>
+                )}
+                <div className="flex items-center justify-center h-8 my-0.5">
+                  {iconComponent ? (
+                    iconComponent
+                  ) : (
+                    <span className="text-2xl">{node.icon}</span>
+                  )}
+                </div>
+                <span className="text-[10px] font-semibold text-slate-700 whitespace-nowrap tracking-tight px-1 truncate max-w-[68px]">
+                  {node.name}
+                </span>
+              </div>
+            );
+          })
+        )}
       </div>
     </header>
   );

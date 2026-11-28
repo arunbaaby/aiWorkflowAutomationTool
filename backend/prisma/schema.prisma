@@ -1,0 +1,42 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model NodeCategory {
+  slug         String           @id
+  name         String           @unique
+  description  String?
+  displayOrder Int              @default(0)
+  isAvailable  Boolean          @default(true)
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+
+  nodes        NodeDefinition[]
+
+  @@map("node_categories")
+}
+
+model NodeDefinition {
+  type          String       @id
+  name          String
+  description   String? 
+  icon          String
+  isTrigger     Boolean      @default(false)
+  availability  String       @default("active")
+  badge         String?
+  defaultParams Json         @default("{}")
+  fields        Json         @default("[]")
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+
+  categorySlug  String       @map("category_slug")
+  category      NodeCategory @relation(fields: [categorySlug], references: [slug], onDelete: Restrict)
+
+  @@index([categorySlug])
+  @@map("node_definitions")
+}
