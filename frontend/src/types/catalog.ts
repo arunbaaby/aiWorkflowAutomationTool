@@ -1,7 +1,16 @@
 export interface NodeCategory {
   slug: string;
   name: string;
-  description?: string;
+  description?: string | null;
+  displayOrder: number;
+  isAvailable: boolean;
+}
+
+export interface TriggerMechanism {
+  slug: string;
+  name: string;
+  description?: string | null;
+  icon: string;
   displayOrder: number;
   isAvailable: boolean;
 }
@@ -18,9 +27,12 @@ export interface NodeFieldSchema {
 export interface NodeDefinition {
   type: string;
   name: string;
-  description?: string;
+  description?: string | null;
   icon: string;
+  appSlug?: string | null;
+  operation?: string | null;
   isTrigger: boolean;
+  triggerType?: string | null;
   availability: 'active' | 'coming_soon' | 'beta';
   badge?: string | null;
   defaultParams: Record<string, any>;

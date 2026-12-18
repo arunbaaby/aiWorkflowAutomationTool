@@ -8,6 +8,12 @@ export async function getAllCategories() {
     });
 }
 
+export async function getAllTriggerMechanisms() {
+    return prisma.triggerMechanism.findMany({
+        orderBy: { displayOrder: 'asc' }
+    });
+}
+
 export async function getAllNodes(categorySlug?: string) {
     const where: Prisma.NodeDefinitionWhereInput = {};
     if (categorySlug) {

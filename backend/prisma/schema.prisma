@@ -21,22 +21,65 @@ model NodeCategory {
   @@map("node_categories")
 }
 
+model TriggerMechanism {
+  slug         String   @id
+  name         String
+  description  String?
+  icon         String
+  displayOrder Int      @default(0)
+  isAvailable  Boolean  @default(false)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@map("trigger_mechanisms")
+}
+
 model NodeDefinition {
   type          String       @id
   name          String
-  description   String? 
+  description   String?
   icon          String
+  appSlug       String?      // e.g. "gmail", "slack", "google-sheets"
+  operation     String?      // e.g. "send_email", "new_email"
   isTrigger     Boolean      @default(false)
-  availability  String       @default("active")
+  triggerType   String?      // matches TriggerMechanism.slug
+  availability  String       @default("coming_soon")
   badge         String?
   defaultParams Json         @default("{}")
   fields        Json         @default("[]")
   createdAt     DateTime     @default(now())
   updatedAt     DateTime     @updatedAt
 
-  categorySlug  String       @map("category_slug")
+  categorySlug  String
   category      NodeCategory @relation(fields: [categorySlug], references: [slug], onDelete: Restrict)
 
-  @@index([categorySlug])
   @@map("node_definitions")
+}
+
+model User {
+  id           String     @id @default(cuid())
+  email        String     @unique
+  name         String
+  passwordHash String
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  workflows    Workflow[]
+
+  @@map("users")
+}
+
+model Workflow {
+  id          String   @id @default(cuid())
+  name        String
+  description String?
+  nodes       Json     @default("[]")
+  edges       Json     @default("[]")
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([userId])
+  @@map("workflows")
 }

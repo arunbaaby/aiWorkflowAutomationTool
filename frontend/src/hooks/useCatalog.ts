@@ -1,9 +1,10 @@
 import { useState, useEffect, useCallback } from 'react';
-import type { NodeCategory, NodeDefinition } from '../types/catalog';
-import { fetchCategories, fetchNodes } from '../services/catalogService';
+import type { NodeCategory, NodeDefinition, TriggerMechanism } from '../types/catalog';
+import { fetchCategories, fetchNodes, fetchTriggerMechanisms } from '../services/catalogService';
 
 export function useCatalog() {
   const [categories, setCategories] = useState<NodeCategory[]>([]);
+  const [triggerMechanisms, setTriggerMechanisms] = useState<TriggerMechanism[]>([]);
   const [activeCategory, setActiveCategory] = useState<string>('');
   const [nodes, setNodes] = useState<NodeDefinition[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
@@ -17,9 +18,13 @@ export function useCatalog() {
       try {
         setLoading(true);
         setError(null);
-        const data = await fetchCategories();
+        const [data, mechanisms] = await Promise.all([
+          fetchCategories(),
+          fetchTriggerMechanisms(),
+        ]);
         if (isMounted) {
           setCategories(data);
+          setTriggerMechanisms(mechanisms);
           if (data.length > 0 && !activeCategory) {
             // Default to 'integrations' if present, otherwise the first category
             const defaultCategory = data.find((c) => c.slug === 'integrations') || data[0];
@@ -68,6 +73,7 @@ export function useCatalog() {
 
   return {
     categories,
+    triggerMechanisms,
     activeCategory,
     setActiveCategory,
     nodes,

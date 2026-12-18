@@ -1,6 +1,7 @@
 import { GoogleGenAI } from "@google/genai";
 import type { INodeExecutor, SingleNodeExecutionResult } from "./executor.types.js";
 import type { CanonicalNode } from "../types/workflow.types.js";
+import { resolveExpressions } from "../utils/expressionResolver.js";
 
 export class GeminiExecutor implements INodeExecutor {
     private ai: GoogleGenAI;
@@ -17,6 +18,7 @@ export class GeminiExecutor implements INodeExecutor {
         const startTime = Date.now();
         try {
             const userPrompt = (node.params?.userPrompt as string) || '';
+            const resolvedPrompt = resolveExpressions(userPrompt, context);
             const incomingTexts = Object.values(context)
                 .map((val: any) => {
 
@@ -33,10 +35,10 @@ export class GeminiExecutor implements INodeExecutor {
                 .filter(Boolean);
 
             // 3. Combine them: if incoming wire data exists, supply it with the prompt
-            let finalPrompt = userPrompt;
+            let finalPrompt = resolvedPrompt;
             if (incomingTexts.length > 0) {
-                finalPrompt = userPrompt
-                    ? `${userPrompt}\n\nInput Context:\n${incomingTexts.join('\n')}`
+                finalPrompt = resolvedPrompt
+                    ? `${resolvedPrompt}\n\nInput Context:\n${incomingTexts.join('\n')}`
                     : incomingTexts.join('\n');
             }
             if (!finalPrompt.trim()) {

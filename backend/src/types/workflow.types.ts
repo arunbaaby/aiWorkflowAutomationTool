@@ -2,6 +2,8 @@ export interface CanonicalNode {
     id: string;
     type: string;
     label: string;
+    appSlug?: string | null;
+    operation?: string | null;
     params: Record<string, unknown>;
 }
 

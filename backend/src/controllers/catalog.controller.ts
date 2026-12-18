@@ -1,5 +1,5 @@
 import type { Request, Response } from 'express';
-import { getAllCategories, getAllNodes, getNodeByType } from '../services/catalog.service.js';
+import { getAllCategories, getAllNodes, getNodeByType, getAllTriggerMechanisms } from '../services/catalog.service.js';
 
 export async function getCategoriesController(req: Request, res: Response) {
   try {
@@ -51,6 +51,18 @@ export async function getNodeByTypeController(req: Request, res: Response) {
     return res.status(500).json({
       success: false,
       error: error.message || 'Failed to fetch node',
+    });
+  }
+}
+
+export async function getTriggerMechanismsController(req: Request, res: Response) {
+  try {
+    const mechanisms = await getAllTriggerMechanisms();
+    return res.json({ success: true, data: mechanisms });
+  } catch (error: any) {
+    return res.status(500).json({
+      success: false,
+      error: error.message || 'Failed to fetch trigger mechanisms',
     });
   }
 }

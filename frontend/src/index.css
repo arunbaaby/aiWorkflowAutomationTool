@@ -1,8 +1,33 @@
 @import "tailwindcss";
 
 @theme {
-  --color-background: #f8fafc;
-  --color-canvas-dots: #cbd5e1;
+  /* Warm, Minimal Claude-Inspired Palette */
+  --color-background: #FAF9F5;
+  --color-surface: #FFFFFF;
+  --color-surface-muted: #F3F2EC;
+  --color-border: #D1CFC5;
+  --color-border-subtle: #E6E4DC;
+  --color-canvas-dots: #D1CFC5;
+
+  /* Typography */
+  --color-text-primary: #141413;
+  --color-text-secondary: #6B6A66;
+
+  /* Accents & Interactive */
+  --color-primary: #D97757;
+  --color-primary-hover: #C46344;
+  --color-primary-light: #FDF1EC;
+  --color-primary-border: #F2C9BA;
+  --color-focus: #4D6BFE;
+  --color-edge: #A8A69E;
+
+  /* Semantic Status */
+  --color-success: #16A34A;
+  --color-success-bg: #F0FDF4;
+  --color-error: #DC2626;
+  --color-error-bg: #FEF2F2;
+  --color-warning: #D97706;
+  --color-warning-bg: #FFFBEB;
 }
 
 @layer utilities {
@@ -15,16 +40,24 @@
   }
 }
 
-/* ReactFlow edge styling matching the screenshot */
+/* ReactFlow edge & handle styling using global theme variables */
 .react-flow__edge-path {
-  stroke: #60a5fa !important;
-  stroke-width: 2 !important;
+  stroke: var(--color-edge) !important;
+  stroke-width: 1.75 !important;
+}
+
+.react-flow__edge.selected .react-flow__edge-path {
+  stroke: var(--color-primary) !important;
 }
 
 .react-flow__handle {
   width: 10px !important;
   height: 10px !important;
-  background-color: #2563eb !important;
-  border: 2px solid #ffffff !important;
-  box-shadow: 0 1px 3px rgba(0,0,0,0.15) !important;
+  background-color: var(--color-surface) !important;
+  border: 2px solid var(--color-primary) !important;
+  box-shadow: 0 1px 2px rgba(20, 20, 19, 0.1) !important;
+}
+
+.react-flow__handle:hover {
+  background-color: var(--color-primary) !important;
 }

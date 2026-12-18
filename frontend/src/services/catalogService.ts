@@ -1,5 +1,17 @@
 import { API_BASE_URL } from '../config/api';
-import type { NodeCategory, NodeDefinition, ApiResponse } from '../types/catalog';
+import type { NodeCategory, NodeDefinition, TriggerMechanism, ApiResponse } from '../types/catalog';
+
+export async function fetchTriggerMechanisms(): Promise<TriggerMechanism[]> {
+  const response = await fetch(`${API_BASE_URL}/api/trigger-mechanisms`);
+  if (!response.ok) {
+    throw new Error(`Failed to fetch trigger mechanisms: ${response.statusText}`);
+  }
+  const result: ApiResponse<TriggerMechanism[]> = await response.json();
+  if (!result.success) {
+    throw new Error(result.error || 'Failed to fetch trigger mechanisms');
+  }
+  return result.data;
+}
 
 export async function fetchCategories(): Promise<NodeCategory[]> {
   const response = await fetch(`${API_BASE_URL}/api/categories`);
